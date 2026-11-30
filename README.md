@@ -20,22 +20,20 @@ cd desktop-widgets-backup
 
 已經 clone 過的話，在本資料夾內執行 `git pull` 再執行 `./restore.sh`。
 
-`restore.sh` 會依序執行：
+不帶參數會全部安裝。只想裝其中幾個時，在後面加上名稱：
 
-1. 檢查需要的套件，缺少的以 apt 安裝：
+```bash
+./restore.sh conky        # 只裝時鐘與系統監控
+./restore.sh wifi         # 只裝 Wi-Fi 切換
+./restore.sh conky wifi   # 一次指定多個
+```
 
-   | 套件 | 用途 |
-   | --- | --- |
-   | `conky-all` | 時鐘、系統監控 |
-   | `fonts-noto-cjk` | 時鐘、系統監控的中文字型 |
-   | `nodejs` | 計算農曆 |
-   | `zenity` | Wi-Fi 切換的清單視窗 |
-   | `libnotify-bin` | Wi-Fi 切換的連線結果通知（`notify-send`） |
+各參數會做的事：
 
-2. 將 `conky/*.conf` 與 `conky/*.sh` 複製到 `~/.config/conky/`
-3. 將 `conky.desktop` 複製到 `~/.config/autostart/`，開機自動啟動 conky
-4. 將 `wifi/wifi-switch.sh` 複製到 `~/.local/bin/`
-5. 重啟 conky
+| 參數 | 缺少時以 apt 安裝 | 還原動作 |
+| --- | --- | --- |
+| `conky` | `conky-all`、`fonts-noto-cjk`（中文字型）、`nodejs`（計算農曆） | 複製 `conky/*.conf`、`conky/*.sh` 到 `~/.config/conky/`；複製 `conky.desktop` 到 `~/.config/autostart/`（開機自動啟動）；重啟 conky |
+| `wifi` | `zenity`（清單視窗）、`libnotify-bin`（連線結果通知 `notify-send`） | 複製 `wifi/wifi-switch.sh` 到 `~/.local/bin/` |
 
 > Wi-Fi 切換的快速鍵要手動設定一次，見 [Wi-Fi 切換](#wi-fi-切換)。
 
@@ -103,6 +101,6 @@ git push
 ## 新增小工具
 
 1. 把設定檔或腳本放進以小工具命名的資料夾，例如 `wifi/`。
-2. 在 `restore.sh` 加上安裝步驟與需要的套件，在 `export.sh` 加上備份步驟。
+2. 在 `restore.sh` 新增 `restore_<名稱>` 函式（檢查套件、複製檔案），並把名稱加進 `WIDGETS`；在 `export.sh` 加上備份步驟。
 3. 截圖放進 `screenshots/`。
 4. 在本 README 的「小工具清單」加一列，並新增一節說明用途與設定方式。
