@@ -73,14 +73,20 @@ restore_conky() {
   echo "    若監控資訊與時鐘重疊，請調整 ~/.config/conky/sysmon.conf 的 gap_y 後重新執行 ./export.sh"
 }
 
-# Wi-Fi、VPN 切換共用：zenity 顯示清單、notify-send 顯示通知
-install_dialog_pkgs() {
+# GTK 視窗版小工具共用：Python 的 GTK 3 與 NetworkManager 函式庫、連線編輯器、notify-send
+install_gtk_pkgs() {
   local pkgs=()
-  if command -v zenity >/dev/null 2>&1; then
-    echo "    zenity：已安裝，略過"
+  if python3 -I -c "import gi; gi.require_version('Gtk', '3.0'); gi.require_version('NM', '1.0'); from gi.repository import Gtk, NM" >/dev/null 2>&1; then
+    echo "    Python GTK 3 與 NM 函式庫：已安裝，略過"
   else
-    echo "    zenity：未安裝，將安裝 zenity"
-    pkgs+=(zenity)
+    echo "    Python GTK 3 與 NM 函式庫：未安裝，將安裝 python3-gi、gir1.2-gtk-3.0、gir1.2-nm-1.0"
+    pkgs+=(python3-gi gir1.2-gtk-3.0 gir1.2-nm-1.0)
+  fi
+  if command -v nm-connection-editor >/dev/null 2>&1; then
+    echo "    nm-connection-editor：已安裝，略過"
+  else
+    echo "    nm-connection-editor：未安裝，將安裝 network-manager-gnome"
+    pkgs+=(network-manager-gnome)
   fi
   if command -v notify-send >/dev/null 2>&1; then
     echo "    notify-send：已安裝，略過"
@@ -92,24 +98,24 @@ install_dialog_pkgs() {
 }
 
 restore_wifi() {
-  echo "==> [wifi] 1/2 安裝 zenity 與 notify-send"
-  install_dialog_pkgs
+  echo "==> [wifi] 1/2 安裝 Python GTK 與相關套件"
+  install_gtk_pkgs
 
-  echo "==> [wifi] 2/2 還原 Wi-Fi 切換腳本"
+  echo "==> [wifi] 2/2 還原 Wi-Fi 切換程式"
   mkdir -p "$HOME/.local/bin"
-  cp -f "$DIR/wifi/wifi-switch.sh" "$HOME/.local/bin/wifi-switch.sh"
-  chmod +x "$HOME/.local/bin/wifi-switch.sh"
+  cp -f "$DIR/wifi/wifi-switch.py" "$HOME/.local/bin/wifi-switch.py"
+  chmod +x "$HOME/.local/bin/wifi-switch.py"
   echo "    完成（快速鍵需手動設定，見 README）"
 }
 
 restore_vpn() {
-  echo "==> [vpn] 1/2 安裝 zenity 與 notify-send"
-  install_dialog_pkgs
+  echo "==> [vpn] 1/2 安裝 Python GTK 與相關套件"
+  install_gtk_pkgs
 
-  echo "==> [vpn] 2/2 還原 VPN 切換腳本"
+  echo "==> [vpn] 2/2 還原 VPN 切換程式"
   mkdir -p "$HOME/.local/bin"
-  cp -f "$DIR/vpn/vpn-switch.sh" "$HOME/.local/bin/vpn-switch.sh"
-  chmod +x "$HOME/.local/bin/vpn-switch.sh"
+  cp -f "$DIR/vpn/vpn-switch.py" "$HOME/.local/bin/vpn-switch.py"
+  chmod +x "$HOME/.local/bin/vpn-switch.py"
   echo "    完成（快速鍵需手動設定，見 README）"
 }
 

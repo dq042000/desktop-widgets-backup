@@ -18,22 +18,22 @@ else
   echo "    略過：找不到 conky.desktop"
 fi
 
-echo "==> 匯出 Wi-Fi 切換腳本"
-if [ -f "$HOME/.local/bin/wifi-switch.sh" ]; then
+echo "==> 匯出 Wi-Fi 切換程式"
+if [ -f "$HOME/.local/bin/wifi-switch.py" ]; then
   mkdir -p "$DIR/wifi"
-  cp -f "$HOME/.local/bin/wifi-switch.sh" "$DIR/wifi/wifi-switch.sh"
-  echo "    已備份 wifi-switch.sh"
+  cp -f "$HOME/.local/bin/wifi-switch.py" "$DIR/wifi/wifi-switch.py"
+  echo "    已備份 wifi-switch.py"
 else
-  echo "    略過：找不到 wifi-switch.sh"
+  echo "    略過：找不到 wifi-switch.py"
 fi
 
-echo "==> 匯出 VPN 切換腳本"
-if [ -f "$HOME/.local/bin/vpn-switch.sh" ]; then
+echo "==> 匯出 VPN 切換程式"
+if [ -f "$HOME/.local/bin/vpn-switch.py" ]; then
   mkdir -p "$DIR/vpn"
-  cp -f "$HOME/.local/bin/vpn-switch.sh" "$DIR/vpn/vpn-switch.sh"
-  echo "    已備份 vpn-switch.sh"
+  cp -f "$HOME/.local/bin/vpn-switch.py" "$DIR/vpn/vpn-switch.py"
+  echo "    已備份 vpn-switch.py"
 else
-  echo "    略過：找不到 vpn-switch.sh"
+  echo "    略過：找不到 vpn-switch.py"
 fi
 
 echo ""
