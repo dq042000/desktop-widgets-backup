@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# 桌面小工具設定還原腳本（conky：時鐘 + 系統監控；Wi-Fi 切換）
+# 桌面小工具設定還原腳本（conky：時鐘 + 系統監控；Wi-Fi 切換；VPN 切換）
 # 用法：在本資料夾內執行
 #   ./restore.sh            全部安裝
 #   ./restore.sh conky      只裝時鐘與系統監控
 #   ./restore.sh wifi       只裝 Wi-Fi 切換
+#   ./restore.sh vpn        只裝 VPN 切換
 #   ./restore.sh conky wifi 可一次指定多個
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WIDGETS=(conky wifi)
+WIDGETS=(conky wifi vpn)
 
 usage() {
   echo "用法：./restore.sh [小工具...]"
@@ -72,10 +73,9 @@ restore_conky() {
   echo "    若監控資訊與時鐘重疊，請調整 ~/.config/conky/sysmon.conf 的 gap_y 後重新執行 ./export.sh"
 }
 
-restore_wifi() {
-  echo "==> [wifi] 1/2 安裝 zenity 與 notify-send"
+# Wi-Fi、VPN 切換共用：zenity 顯示清單、notify-send 顯示通知
+install_dialog_pkgs() {
   local pkgs=()
-  # zenity 顯示清單、notify-send 顯示通知
   if command -v zenity >/dev/null 2>&1; then
     echo "    zenity：已安裝，略過"
   else
@@ -89,11 +89,27 @@ restore_wifi() {
     pkgs+=(libnotify-bin)
   fi
   install_pkgs "${pkgs[@]}"
+}
+
+restore_wifi() {
+  echo "==> [wifi] 1/2 安裝 zenity 與 notify-send"
+  install_dialog_pkgs
 
   echo "==> [wifi] 2/2 還原 Wi-Fi 切換腳本"
   mkdir -p "$HOME/.local/bin"
   cp -f "$DIR/wifi/wifi-switch.sh" "$HOME/.local/bin/wifi-switch.sh"
   chmod +x "$HOME/.local/bin/wifi-switch.sh"
+  echo "    完成（快速鍵需手動設定，見 README）"
+}
+
+restore_vpn() {
+  echo "==> [vpn] 1/2 安裝 zenity 與 notify-send"
+  install_dialog_pkgs
+
+  echo "==> [vpn] 2/2 還原 VPN 切換腳本"
+  mkdir -p "$HOME/.local/bin"
+  cp -f "$DIR/vpn/vpn-switch.sh" "$HOME/.local/bin/vpn-switch.sh"
+  chmod +x "$HOME/.local/bin/vpn-switch.sh"
   echo "    完成（快速鍵需手動設定，見 README）"
 }
 
