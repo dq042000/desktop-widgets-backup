@@ -1,44 +1,63 @@
 # desktop-widgets-backup
 
-Ubuntu 桌面小工具設定備份，可在新機器上一鍵還原。目前內容為 conky 的右上角時鐘（含農曆）與系統監控。
+Ubuntu 桌面小工具的設定備份，可在新機器上一鍵還原。
 
-## 內容
+## 小工具清單
 
-| 檔案 / 資料夾 | 說明 |
-| --- | --- |
-| `restore.sh` | 一鍵還原腳本（安裝 conky、字型與 node + 還原設定 + 開機自動啟動 + 重啟 conky） |
-| `export.sh` | 一鍵匯出腳本（重新匯出目前設定到本資料夾） |
-| `conky/conky.conf` | 時鐘：時間、日期與農曆，置於右上角 |
-| `conky/lunar.sh` | 農曆計算腳本（以 node 內建的 `Intl` 中國曆法計算，供時鐘每 60 秒呼叫） |
-| `conky/sysmon.conf` | 系統監控：CPU、記憶體、顯示卡、硬碟，置於時鐘下方 |
-| `conky.desktop` | 開機自動啟動設定（`~/.config/autostart/`） |
+| 小工具 | 說明 | 檔案 |
+| --- | --- | --- |
+| [時鐘（含農曆）](#時鐘含農曆) | 右上角顯示時間、日期與農曆 | `conky/conky.conf`、`conky/lunar.sh` |
+| [系統監控](#系統監控) | 時鐘下方顯示 CPU、記憶體、顯示卡、硬碟 | `conky/sysmon.conf` |
+| [Wi-Fi 切換](#wi-fi-切換) | 按快速鍵跳出已儲存的 Wi-Fi 清單，點選即切換 | `wifi/wifi-switch.sh` |
 
-## 設定重點
+## 安裝
 
-- 字型：`Noto Sans CJK TC`（時鐘 56 號、監控 11 號）
-- 位置：右上角，監控區塊在時鐘下方（`sysmon.conf` 的 `gap_y = 243`）
-- 農曆：如 `農曆 丙午年十月初三`；node 以 nvm 安裝時，`lunar.sh` 會自動到 `~/.nvm` 找最新版本
+```bash
+git clone https://github.com/dq042000/desktop-widgets-backup.git
+cd desktop-widgets-backup
+./restore.sh
+```
+
+已經 clone 過的話，在本資料夾內執行 `git pull` 再執行 `./restore.sh`。
+
+`restore.sh` 會依序執行：
+
+1. 檢查需要的套件，缺少的以 apt 安裝：
+
+   | 套件 | 用途 |
+   | --- | --- |
+   | `conky-all` | 時鐘、系統監控 |
+   | `fonts-noto-cjk` | 時鐘、系統監控的中文字型 |
+   | `nodejs` | 計算農曆 |
+   | `zenity` | Wi-Fi 切換的清單視窗 |
+   | `libnotify-bin` | Wi-Fi 切換的連線結果通知（`notify-send`） |
+
+2. 將 `conky/*.conf` 與 `conky/*.sh` 複製到 `~/.config/conky/`
+3. 將 `conky.desktop` 複製到 `~/.config/autostart/`，開機自動啟動 conky
+4. 將 `wifi/wifi-switch.sh` 複製到 `~/.local/bin/`
+5. 重啟 conky
+
+> Wi-Fi 切換的快速鍵要手動設定一次，見 [Wi-Fi 切換](#wi-fi-切換)。
+
+## 時鐘（含農曆）
+
+以 conky（桌面上顯示資訊的小工具程式）在右上角顯示時間、日期與農曆，例如 `農曆 丙午年十月初三`。
+
+- 字型：`Noto Sans CJK TC` 56 號
+- 農曆：由 `lunar.sh` 以 node 內建的 `Intl` 中國曆法計算，時鐘每 60 秒呼叫一次
+- node 以 nvm 安裝時，`lunar.sh` 會自動到 `~/.nvm` 找最新版本
+
+## 系統監控
+
+以 conky 在時鐘下方顯示系統狀態。
+
+- 字型：`Noto Sans CJK TC` 11 號
+- 位置：`sysmon.conf` 的 `gap_y = 243`
 - 監控項目：
   - CPU 使用率
   - 記憶體用量
   - 顯示卡使用率、溫度、顯示記憶體（透過 `nvidia-smi`，每 2 秒更新）
   - 硬碟 `/` 與 `/home` 用量、讀寫速度
-
-## 還原方式
-
-在本資料夾內執行：
-
-```bash
-git pull
-./restore.sh
-```
-
-腳本會依序執行：
-
-1. 分別檢查 conky、Noto Sans CJK TC 字型、node，缺少的以 apt 安裝（`conky-all`、`fonts-noto-cjk`、`nodejs`）
-2. 將 `conky/*.conf` 與 `conky/*.sh` 複製到 `~/.config/conky/`
-3. 將 `conky.desktop` 複製到 `~/.config/autostart/`，開機自動啟動
-4. 重啟 conky
 
 注意事項：
 
@@ -46,16 +65,44 @@ git pull
 - `/home` 不是獨立分割區時，`/home` 那行會與 `/` 顯示相同數字
 - 螢幕解析度不同時，監控區塊可能與時鐘重疊，調整 `sysmon.conf` 的 `gap_y` 即可
 
+## Wi-Fi 切換
+
+按快速鍵後跳出視窗，列出電腦裡已儲存的 Wi-Fi，並顯示目前連線的網路。點選一個再按「確定」就會切換，右上角會通知連線成功或失敗。
+
+![Wi-Fi 切換視窗](screenshots/wifi-switch.jpeg)
+
+- 只列出連過、已儲存的網路，不會掃描附近的新網路
+- 透過 `nmcli`（NetworkManager 的指令列工具，Ubuntu 內建）切換
+
+### 設定快速鍵
+
+1. 打開「設定 → 鍵盤 → 檢視及自訂快捷鍵 → 自訂快捷鍵」，按「＋」。
+2. 「名稱」填 `Wi-Fi 切換`。
+3. 「指令」填 `/home/你的帳號/.local/bin/wifi-switch.sh`。要寫完整路徑，因為 GNOME 不會展開 `~`。
+4. 按「設定快捷鍵」，例如設成 `Super+W`。
+
 ## 備份方式
 
-更新備份時，在本資料夾內執行：
+在本機改過設定後，在本資料夾內執行：
 
 ```bash
 ./export.sh
-git commit -am "chore: 更新桌面小工具設定備份"
+git add .
+git commit -m "chore: 更新桌面小工具設定備份"
 git push
 ```
 
-`export.sh` 會把 `~/.config/conky/*.conf`、`*.sh` 與 `~/.config/autostart/conky.desktop` 複製到本資料夾，接著以 git 提交推送即完成備份。
+`export.sh` 會把下列檔案複製回本資料夾：
 
-> 第一次新增檔案（例如新的 `.conf`）時，`git commit -am` 不會包含新檔，請先 `git add .`。
+| 來源 | 存到 |
+| --- | --- |
+| `~/.config/conky/*.conf`、`*.sh` | `conky/` |
+| `~/.config/autostart/conky.desktop` | `conky.desktop` |
+| `~/.local/bin/wifi-switch.sh` | `wifi/wifi-switch.sh` |
+
+## 新增小工具
+
+1. 把設定檔或腳本放進以小工具命名的資料夾，例如 `wifi/`。
+2. 在 `restore.sh` 加上安裝步驟與需要的套件，在 `export.sh` 加上備份步驟。
+3. 截圖放進 `screenshots/`。
+4. 在本 README 的「小工具清單」加一列，並新增一節說明用途與設定方式。

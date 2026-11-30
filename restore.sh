@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 桌面小工具設定還原腳本（conky：時鐘 + 系統監控）
+# 桌面小工具設定還原腳本（conky：時鐘 + 系統監控；Wi-Fi 切換）
 # 用法：在本資料夾內執行 ./restore.sh
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> 1/4 安裝 conky、中文字型與 node"
+echo "==> 1/5 安裝 conky、中文字型、node、zenity 與 notify-send"
 PKGS=()
 if command -v conky >/dev/null 2>&1; then
   echo "    conky：已安裝，略過"
@@ -26,6 +26,19 @@ else
   echo "    node：未安裝，將安裝 nodejs"
   PKGS+=(nodejs)
 fi
+# Wi-Fi 切換用 zenity 顯示清單、notify-send 顯示通知
+if command -v zenity >/dev/null 2>&1; then
+  echo "    zenity：已安裝，略過"
+else
+  echo "    zenity：未安裝，將安裝 zenity"
+  PKGS+=(zenity)
+fi
+if command -v notify-send >/dev/null 2>&1; then
+  echo "    notify-send：已安裝，略過"
+else
+  echo "    notify-send：未安裝，將安裝 libnotify-bin"
+  PKGS+=(libnotify-bin)
+fi
 if [ ${#PKGS[@]} -eq 0 ]; then
   :
 elif command -v apt-get >/dev/null 2>&1; then
@@ -35,18 +48,24 @@ else
   exit 1
 fi
 
-echo "==> 2/4 還原 conky 設定"
+echo "==> 2/5 還原 conky 設定"
 mkdir -p "$HOME/.config/conky"
 cp -f "$DIR"/conky/*.conf "$HOME/.config/conky/"
 cp -f "$DIR"/conky/*.sh "$HOME/.config/conky/" 2>/dev/null || true
 echo "    完成"
 
-echo "==> 3/4 還原開機自動啟動"
+echo "==> 3/5 還原開機自動啟動"
 mkdir -p "$HOME/.config/autostart"
 cp -f "$DIR/conky.desktop" "$HOME/.config/autostart/conky.desktop"
 echo "    完成"
 
-echo "==> 4/4 重啟 conky"
+echo "==> 4/5 還原 Wi-Fi 切換腳本"
+mkdir -p "$HOME/.local/bin"
+cp -f "$DIR/wifi/wifi-switch.sh" "$HOME/.local/bin/wifi-switch.sh"
+chmod +x "$HOME/.local/bin/wifi-switch.sh"
+echo "    完成（快速鍵需手動設定，見 README）"
+
+echo "==> 5/5 重啟 conky"
 pkill -x conky || true
 # 等舊的 conky 完全結束，避免新舊視窗衝突導致新的一啟動就結束
 while pgrep -x conky >/dev/null; do sleep 0.2; done
