@@ -8,8 +8,8 @@ Ubuntu 桌面小工具的設定備份，可在新機器上一鍵還原。
 | --- | --- | --- |
 | [時鐘（含農曆）](#時鐘含農曆) | 右上角顯示時間、日期與農曆 | `conky/conky.conf`、`conky/lunar.sh` |
 | [系統監控](#系統監控) | 時鐘下方顯示 CPU、記憶體、顯示卡、硬碟 | `conky/sysmon.conf` |
-| [Wi-Fi 切換](#wi-fi-切換) | 按快速鍵掃描附近的 Wi-Fi，點選即切換 | `wifi/wifi-switch.sh` |
-| [VPN 切換](#vpn-切換) | 按快速鍵跳出全部 VPN 清單，點選即連線或中斷 | `vpn/vpn-switch.sh` |
+| [Wi-Fi 切換](#wi-fi-切換) | 按快速鍵掃描附近的 Wi-Fi，點選即切換 | `wifi/wifi-switch.py` |
+| [VPN 切換](#vpn-切換) | 按快速鍵跳出全部 VPN 清單，切換開關即連線或中斷 | `vpn/vpn-switch.py` |
 
 ## 安裝
 
@@ -35,8 +35,8 @@ cd desktop-widgets-backup
 | 參數 | 缺少時以 apt 安裝 | 還原動作 |
 | --- | --- | --- |
 | `conky` | `conky-all`、`fonts-noto-cjk`（中文字型）、`nodejs`（計算農曆） | 複製 `conky/*.conf`、`conky/*.sh` 到 `~/.config/conky/`；複製 `conky.desktop` 到 `~/.config/autostart/`（開機自動啟動）；重啟 conky |
-| `wifi` | `zenity`（清單視窗）、`libnotify-bin`（連線結果通知 `notify-send`） | 複製 `wifi/wifi-switch.sh` 到 `~/.local/bin/` |
-| `vpn` | `zenity`、`libnotify-bin`（同上） | 複製 `vpn/vpn-switch.sh` 到 `~/.local/bin/` |
+| `wifi` | `python3-gi`、`gir1.2-gtk-3.0`、`gir1.2-nm-1.0`（Python 的 GTK 3 與 NetworkManager 函式庫）、`network-manager-gnome`（連線編輯器 `nm-connection-editor`）、`libnotify-bin`（失敗通知 `notify-send`） | 複製 `wifi/wifi-switch.py` 到 `~/.local/bin/` |
+| `vpn` | 同 `wifi` | 複製 `vpn/vpn-switch.py` 到 `~/.local/bin/` |
 
 > Wi-Fi 切換、VPN 切換的快速鍵要手動設定一次，見 [Wi-Fi 切換](#wi-fi-切換)、[VPN 切換](#vpn-切換)。
 
@@ -68,45 +68,44 @@ cd desktop-widgets-backup
 
 ## Wi-Fi 切換
 
-按快速鍵後會先掃描附近的 Wi-Fi，右上角會出現通知：
-
-![Wi-Fi 掃描中通知](screenshots/wifi-switch-scanning.jpeg)
-
-幾秒後跳出清單。點選一個再按「確定」就會切換，右上角會通知連線成功或失敗。
+按快速鍵後跳出視窗，外觀跟「設定 → Wi-Fi」的「可見的網路」一樣。點一下網路就會連線。
 
 ![Wi-Fi 切換視窗](screenshots/wifi-switch.jpeg)
 
-- 清單欄位：目前連線、訊號強度、加密方式、名稱、是否已儲存
-- 目前連線的網路排最上面，其餘依訊號由強到弱排序
-- 已儲存的網路直接連線；沒連過、有加密的網路會跳出視窗輸入密碼
-- 密碼錯誤導致連線失敗時，會刪掉這次新增的連線設定，下次可重新輸入
-- 沒連過的企業網路（802.1X，要帳號與密碼）不支援，第一次請用系統設定連線
-- 透過 `nmcli`（NetworkManager 的指令列工具，Ubuntu 內建）掃描與切換
+- 視窗打開時會重新掃描，標題旁邊轉圈圈代表掃描中，新找到的網路會陸續出現
+- 每列顯示訊號強度圖示、有密碼的鎖頭、名稱；目前連線的顯示「已連線」並排最上面，其餘依訊號由強到弱排序
+- 已儲存的網路直接連線；沒連過、有密碼的網路由 GNOME 跳出輸入密碼的視窗，跟系統設定一樣
+- 新網路沒連上（例如密碼錯、取消輸入）時，會刪掉這次新增的連線設定，下次可重新輸入
+- 沒連過的企業網路（802.1X，要帳號與密碼）會改打開系統設定的 Wi-Fi 頁面，第一次請在那裡連線
+- 已儲存的網路有齒輪按鈕，會打開這個網路的設定（`nm-connection-editor`）
+- 按 `Esc` 關閉視窗
+- 以 Python 的 GTK 3 寫成，透過 libnm（NetworkManager 的函式庫）掃描與連線
 
 ### 設定快速鍵
 
 1. 打開「設定 → 鍵盤 → 檢視及自訂快捷鍵 → 自訂快捷鍵」，按「＋」。
 2. 「名稱」填 `Wi-Fi 切換`。
-3. 「指令」填 `/home/你的帳號/.local/bin/wifi-switch.sh`。要寫完整路徑，因為 GNOME 不會展開 `~`。
+3. 「指令」填 `/home/你的帳號/.local/bin/wifi-switch.py`。要寫完整路徑，因為 GNOME 不會展開 `~`。
 4. 按「設定快捷鍵」，例如設成 `Super+W`。
 
 ## VPN 切換
 
-按快速鍵後跳出清單，列出電腦裡全部的 VPN，並標出哪些已經連線。選一個再按「確定」：選未連線的會連線，選已連線的會中斷。右上角會通知結果。
+按快速鍵後跳出視窗，列出電腦裡全部的 VPN，外觀跟「設定 → 網路」的 VPN 區塊一樣。每個 VPN 旁邊有開關，切一下就連線或中斷。
 
 ![VPN 切換視窗](screenshots/vpn-switch.jpeg)
 
-- 清單欄位：是否已連線、名稱，依名稱排序
-- VPN 不用掃描，按下快速鍵清單會馬上出現
-- 連線需要一點時間，右上角會先通知「連線中」，連好再通知「已連線」
+- 連線中時開關會顯示為切換中，連好才變成開啟
+- 連線或中斷失敗時，右上角會通知，開關會恢復原狀
+- 齒輪按鈕會打開這個 VPN 的設定（`nm-connection-editor`）
+- 按 `Esc` 關閉視窗
 - 只列出在系統設定（NetworkManager）建立的 VPN；用 `forticlient` 等其他 VPN 程式建立的不會出現
-- 透過 `nmcli`（NetworkManager 的指令列工具，Ubuntu 內建）連線與中斷
+- 以 Python 的 GTK 3 寫成，透過 libnm（NetworkManager 的函式庫）連線與中斷
 
 ### 設定快速鍵
 
 1. 打開「設定 → 鍵盤 → 檢視及自訂快捷鍵 → 自訂快捷鍵」，按「＋」。
 2. 「名稱」填 `VPN 切換`。
-3. 「指令」填 `/home/你的帳號/.local/bin/vpn-switch.sh`。要寫完整路徑，因為 GNOME 不會展開 `~`。
+3. 「指令」填 `/home/你的帳號/.local/bin/vpn-switch.py`。要寫完整路徑，因為 GNOME 不會展開 `~`。
 4. 按「設定快捷鍵」，設成 `Super+V`。
 
 GNOME 預設用 `Super+V`、`Super+M` 打開通知清單，會跟 VPN 切換衝突。用下面的指令停用通知清單的快捷鍵（`Super+V`、`Super+M` 都會停用）：
@@ -134,8 +133,8 @@ git push
 | --- | --- |
 | `~/.config/conky/*.conf`、`*.sh` | `conky/` |
 | `~/.config/autostart/conky.desktop` | `conky.desktop` |
-| `~/.local/bin/wifi-switch.sh` | `wifi/wifi-switch.sh` |
-| `~/.local/bin/vpn-switch.sh` | `vpn/vpn-switch.sh` |
+| `~/.local/bin/wifi-switch.py` | `wifi/wifi-switch.py` |
+| `~/.local/bin/vpn-switch.py` | `vpn/vpn-switch.py` |
 
 ## 新增小工具
 
