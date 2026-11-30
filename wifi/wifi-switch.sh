@@ -32,7 +32,7 @@ while IFS= read -r line; do
 done < <(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan yes | sort -t: -k1,1r -k2,2nr)
 
 if [ ${#rows[@]} -eq 0 ]; then
-  notify-send -u critical "Wi-Fi" "找不到附近的網路"
+  notify-send "Wi-Fi" "找不到附近的網路"
   exit 0
 fi
 
@@ -45,7 +45,7 @@ choice=$(zenity --list --title="切換 Wi-Fi" --text="目前：${active:-未連�
 if [ -n "${saved[$choice]:-}" ]; then
   nmcli connection up uuid "${saved[$choice]}" >/dev/null 2>&1 && ok=1 || ok=0
 elif [[ "${security[$choice]}" == *802.1X* ]]; then
-  notify-send -u critical "Wi-Fi" "$choice 是企業網路（802.1X），請第一次先用系統設定連線"
+  notify-send "Wi-Fi" "$choice 是企業網路（802.1X），請第一次先用系統設定連線"
   exit 0
 else
   args=()
@@ -67,5 +67,5 @@ fi
 if [ "$ok" = 1 ]; then
   notify-send "Wi-Fi" "已連線：$choice"
 else
-  notify-send -u critical "Wi-Fi" "連線失敗：$choice"
+  notify-send "Wi-Fi" "連線失敗：$choice"
 fi

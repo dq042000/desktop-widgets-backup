@@ -15,7 +15,7 @@ while IFS= read -r line; do
 done < <(nmcli -t -f UUID,TYPE,NAME connection show | sort -t: -k3)
 
 if [ ${#rows[@]} -eq 0 ]; then
-  notify-send -u critical "VPN" "找不到 VPN 連線，請先到系統設定新增"
+  notify-send "VPN" "找不到 VPN 連線，請先到系統設定新增"
   exit 0
 fi
 
@@ -30,13 +30,13 @@ if grep -qxF "$uuid" <<<"$active"; then
   if nmcli connection down uuid "$uuid" >/dev/null 2>&1; then
     notify-send "VPN" "已中斷：$name"
   else
-    notify-send -u critical "VPN" "中斷失敗：$name"
+    notify-send "VPN" "中斷失敗：$name"
   fi
 else
   notify-send "VPN" "連線中：$name"
   if nmcli connection up uuid "$uuid" >/dev/null 2>&1; then
     notify-send "VPN" "已連線：$name"
   else
-    notify-send -u critical "VPN" "連線失敗：$name"
+    notify-send "VPN" "連線失敗：$name"
   fi
 fi
